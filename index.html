@@ -160,6 +160,7 @@
   .dica .ob-pontos i.on{width:18px}
   .dica .ob-rodape .btn{flex:1;padding:12px 10px}
   .app.em-tour .hero{position:relative}
+  .app.em-tour{padding-bottom:75vh}
   @media (max-height:760px),(max-width:400px){ .dica{padding:14px 16px 12px} .dica h3{font-size:1.05rem} .dica p{font-size:.86rem;line-height:1.35} .dica .ex{font-size:.8rem;padding:6px 9px} }
   .dica .btn{padding:11px 16px;font-size:.9rem}
   @media (min-width:700px){ body{padding-top:20px} .hero{border-radius:28px} }
@@ -443,12 +444,12 @@ const PASSOS = [
   { aba:'t-receita', alvo:() => campoDe('#pesoBloco'), titulo:'Peso de cada bloco',
     texto:'Quantos gramas vão em cada pote ou bloco congelado. Logo abaixo, o app mostra quantos blocos a receita rende.',
     ex:'Ex.: blocos de <b>100</b> g → 1000 ÷ 100 = 10 blocos.' },
-  { aba:'t-receita', antes:() => abrirIngrediente(0), alvo:() => document.querySelector('.ing'), titulo:'Cada ingrediente',
+  { aba:'t-receita', antes:() => abrirIngrediente(0), alvo:() => document.querySelector('.ing.aberto .grade'), titulo:'Cada ingrediente',
     texto:'Toque no ingrediente para abrir. Preencha:<br>• <b>Preço pago</b>: o valor do pacote;<br>• <b>Qtd. comprada</b>: o tamanho do pacote, em g ou ml;<br>• <b>Qtd. usada</b>: quanto foi na receita.',
     ex:'Ex.: tomate a R$ 8 o quilo, usei meio quilo → 8 · 1000 · 500. Custo na receita: R$ 4,00.' },
   { aba:'t-receita', antes:() => abrirIngrediente(-1), alvo:() => $('addIng'), titulo:'Adicionar ou remover',
     texto:'Use este botão para incluir um ingrediente. Para tirar um, abra o ingrediente e toque em <b>Remover</b>. O total aparece logo abaixo.' },
-  { aba:'t-custos', alvo:() => cardDe('#embalagem'), titulo:'Outros custos do lote',
+  { aba:'t-custos', alvo:() => [campoDe('#embalagem'), campoDe('#outros')], titulo:'Outros custos do lote',
     texto:'Digite o valor <b>total gasto no lote inteiro</b>, não por bloco:<br>• potes, sacos e etiquetas;<br>• gás, luz e água usados;<br>• seu tempo (mão de obra);<br>• qualquer outro gasto.',
     ex:'Ex.: 10 potes a R$ 0,80 → embalagens <b>8</b>.' },
   { aba:'t-custos', alvo:() => cardDe('#r_custoBloco'), titulo:'Quanto custa cada bloco',
@@ -476,10 +477,18 @@ function irParaAba(id){
   document.querySelectorAll('.tela').forEach(t => t.classList.toggle('ativa', t.id === id));
 }
 
+function caixaDe(alvo){
+  const els = (Array.isArray(alvo) ? alvo : [alvo]).filter(Boolean);
+  if(!els.length) return null;
+  const rs = els.map(e => e.getBoundingClientRect());
+  const top = Math.min(...rs.map(r => r.top)), bottom = Math.max(...rs.map(r => r.bottom));
+  const left = Math.min(...rs.map(r => r.left)), right = Math.max(...rs.map(r => r.right));
+  return { top, bottom, left, right, width: right - left, height: bottom - top };
+}
 function posicionar(){
-  const p = PASSOS[passo], el = p.alvo();
-  if(!el) return;
-  const r = el.getBoundingClientRect(), m = 6;
+  const p = PASSOS[passo], alvo = p.alvo(), r = caixaDe(alvo), m = 6;
+  if(!r) return;
+  const el = Array.isArray(alvo) ? alvo[0] : alvo;
   const spot = $('spot');
   spot.style.left = (r.left - m) + 'px'; spot.style.top = (r.top - m) + 'px';
   spot.style.width = (r.width + m*2) + 'px'; spot.style.height = (r.height + m*2) + 'px';
@@ -499,14 +508,14 @@ function mostrarPasso(){
   $('tPontos').innerHTML = PASSOS.map((_, i) => `<i class="${i === passo ? 'on' : ''}"></i>`).join('');
   $('tVoltar').style.visibility = passo === 0 ? 'hidden' : 'visible';
   $('tAvancar').textContent = passo === PASSOS.length - 1 ? 'Começar' : 'Próximo';
-  const el = p.alvo();
+  const alvo = p.alvo(), el = Array.isArray(alvo) ? alvo[0] : alvo;
   const fixo = el && (el.matches('.hero') || el.matches('nav'));
   if(fixo) window.scrollTo({top:0});
   else if(el){
     // rola para o campo ficar entre o topo fixo (compacto) e a dica embaixo
     const alturaTopo = 0; // durante o tour o topo não fica fixo
     const alturaDica = $('dica').getBoundingClientRect().height;
-    const r = el.getBoundingClientRect();
+    const r = caixaDe(alvo);
     const livre = innerHeight - alturaTopo - alturaDica - 36;
     let y = r.top + scrollY - alturaTopo - 14;
     if(r.height < livre) y -= (livre - r.height) / 2;  // centraliza no espaço livre
