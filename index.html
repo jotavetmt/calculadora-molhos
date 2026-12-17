@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#9c2f22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Calculadora de Molhos</title>
+<style>
+  :root{
+    --brand:#9c2f22; --brand-2:#d2553f; --brand-soft:#fbe9e5;
+    --bg:#f4f1ec; --card:#fff; --text:#231c18; --muted:#80746b; --line:#ece6de;
+    --ok:#1f8a5b; --bad:#c62828; --radius:18px;
+    --shadow:0 1px 2px rgba(40,20,10,.05),0 6px 20px rgba(40,20,10,.06);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px}
+  .app{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+
+  /* Topo com resultado principal */
+  .hero{background:linear-gradient(145deg,var(--brand),var(--brand-2));color:#fff;
+    padding:calc(18px + env(safe-area-inset-top)) 20px 26px;border-radius:0 0 28px 28px;position:sticky;top:0;z-index:5;
+    box-shadow:0 8px 24px rgba(156,47,34,.25);transition:padding .2s}
+  .hero .top{display:flex;align-items:center;gap:10px}
+  .hero .logo{width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:20px}
+  .hero .titulo{flex:1;min-width:0}
+  .hero .titulo small{display:block;opacity:.8;font-size:.75rem}
+  .hero .titulo input{all:unset;font-weight:700;font-size:1.05rem;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hero .titulo input::placeholder{color:rgba(255,255,255,.7)}
+  .hero .big{margin-top:16px}
+  .hero .big small{opacity:.85;font-size:.8rem}
+  .hero .big b{display:block;font-size:2.3rem;letter-spacing:-.02em;line-height:1.1}
+  .chips{display:flex;gap:8px;margin-top:14px;overflow-x:auto;scrollbar-width:none}
+  .chip{background:rgba(255,255,255,.16);border-radius:12px;padding:8px 12px;white-space:nowrap}
+  .chip small{display:block;font-size:.7rem;opacity:.85}
+  .chip b{font-size:.95rem}
+  .app.rolou .hero{padding-bottom:14px}
+  .app.rolou .hero .big b{font-size:1.6rem}
+  .app.rolou .chips{display:none}
+
+  /* Telas */
+  .tela{display:none;padding:18px 16px 8px;animation:entra .25s ease}
+  .tela.ativa{display:block}
+  @keyframes entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h2{font-size:1.25rem;margin:4px 4px 4px}
+  .sub{color:var(--muted);font-size:.88rem;margin:0 4px 14px}
+
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:6px 16px;margin-bottom:14px}
+  .card h3{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 2px}
+  .campo{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .campo:last-child{border-bottom:0}
+  .campo .ic{width:34px;height:34px;border-radius:10px;background:var(--brand-soft);display:grid;place-items:center;flex:none}
+  .campo label,.campo .rot{flex:1;font-size:.95rem}
+  .campo label small,.campo .rot small{display:block;color:var(--muted);font-size:.75rem}
+  .entrada{display:flex;align-items:center;background:var(--bg);border-radius:12px;padding:0 10px;border:2px solid transparent;transition:border .15s}
+  .entrada:focus-within{border-color:var(--brand-2);background:#fff}
+  .entrada span{color:var(--muted);font-size:.85rem}
+  .entrada input{all:unset;width:84px;padding:10px 0;text-align:right;font-weight:600;font-size:1rem}
+  .valor{font-weight:700;font-variant-numeric:tabular-nums}
+  .valor.forte{color:var(--brand);font-size:1.1rem}
+  .neg{color:var(--bad)!important}
+  .pos{color:var(--ok)}
+
+  /* Ingredientes */
+  .ing{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:10px;overflow:hidden}
+  .ing-head{display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer}
+  .ing-head .bolinha{width:36px;height:36px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-weight:700;flex:none}
+  .ing-head .info{flex:1;min-width:0}
+  .ing-head .info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ing-head .info small{color:var(--muted);font-size:.78rem}
+  .ing-head .custo{font-weight:700}
+  .ing-head .seta{color:var(--muted);transition:transform .2s}
+  .ing.aberto .seta{transform:rotate(90deg)}
+  .ing-body{display:none;padding:0 16px 14px;border-top:1px solid var(--line)}
+  .ing.aberto .ing-body{display:block}
+  .grade{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .grade label{font-size:.75rem;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+  .grade .entrada input{width:100%;text-align:left}
+  .grade .full{grid-column:1/-1}
+  .ing-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:.85rem;color:var(--muted)}
+  .btn{all:unset;cursor:pointer;border-radius:14px;padding:14px 18px;font-weight:600;text-align:center;transition:transform .1s,opacity .15s}
+  .btn:active{transform:scale(.97)}
+  .btn.prim{background:var(--brand);color:#fff;display:block;box-sizing:border-box;width:100%}
+  .btn.leve{background:var(--brand-soft);color:var(--brand);padding:8px 12px;font-size:.85rem}
+  .btn.cinza{background:#fff;color:var(--text);box-shadow:var(--shadow);display:block;box-sizing:border-box;width:100%}
+  .total{display:flex;justify-content:space-between;align-items:center;background:var(--text);color:#fff;border-radius:var(--radius);padding:16px 18px;margin:14px 0}
+  .total b{font-size:1.25rem}
+
+  /* Barra de margem */
+  .barra{height:12px;border-radius:8px;background:var(--line);overflow:hidden;display:flex;margin:10px 0 6px}
+  .barra i{display:block;height:100%;transition:width .3s}
+  .legenda{display:flex;flex-wrap:wrap;gap:12px;font-size:.75rem;color:var(--muted);padding-bottom:12px}
+  .legenda span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;background:var(--c)}
+  .nota{background:#fff8e1;border-radius:14px;padding:12px 14px;font-size:.85rem;color:#6b5a2a;margin-bottom:14px}
+
+  /* Ajuda */
+  .passo{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .passo:last-child{border-bottom:0}
+  .passo .n{width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:.85rem;font-weight:700;flex:none}
+  .passo p{margin:0;font-size:.9rem}.passo b{display:block;margin-bottom:2px}
+
+  /* Navegação inferior */
+  nav{position:fixed;bottom:0;left:0;right:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+  nav button{all:unset;cursor:pointer;text-align:center;padding:10px 0 12px;color:var(--muted);font-size:.72rem;font-weight:600}
+  nav button .i{display:block;font-size:1.35rem;margin:0 auto 2px;width:52px;border-radius:14px;padding:3px 0;transition:background .2s}
+  nav button.ativa{color:var(--brand)}
+  nav button.ativa .i{background:var(--brand-soft)}
+
+  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:10px 16px;border-radius:12px;font-size:.85rem;opacity:0;transition:.25s;pointer-events:none;z-index:20}
+  .toast.on{opacity:1;transform:translateX(-50%)}
+  /* Onboarding */
+  .ob{position:fixed;inset:0;z-index:50;background:rgba(35,28,24,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    display:none;align-items:flex-end;justify-content:center}
+  .ob.on{display:flex;animation:fade .2s}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .ob-card{background:#fff;width:100%;max-width:520px;border-radius:28px 28px 0 0;padding:26px 24px calc(22px + env(safe-area-inset-bottom));
+    animation:sobe .3s cubic-bezier(.2,.8,.2,1)}
+  @keyframes sobe{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+  .ob-pular{all:unset;cursor:pointer;float:right;color:var(--muted);font-size:.85rem;font-weight:600}
+  .ob-arte{width:84px;height:84px;border-radius:26px;background:linear-gradient(145deg,var(--brand),var(--brand-2));
+    display:grid;place-items:center;font-size:42px;margin:8px 0 18px;box-shadow:0 10px 24px rgba(156,47,34,.3)}
+  .ob-passo{font-size:.75rem;font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:.06em}
+  .ob h3{font-size:1.4rem;margin:6px 0 8px;letter-spacing:-.01em}
+  .ob p{color:#5b5048;margin:0 0 10px;line-height:1.45}
+  .ob ul{margin:0 0 6px;padding-left:18px;color:#5b5048;font-size:.92rem}
+  .ob li{margin:4px 0}
+  .ob-conteudo{min-height:230px;animation:entra .25s ease}
+  .ob-rodape{display:flex;align-items:center;gap:12px;margin-top:16px}
+  .ob-pontos{flex:1;display:flex;gap:6px}
+  .ob-pontos i{width:8px;height:8px;border-radius:5px;background:var(--line);transition:.25s}
+  .ob-pontos i.on{width:24px;background:var(--brand)}
+  .ob-rodape .btn{padding:13px 20px}
+  .ob-voltar{background:var(--bg);color:var(--text)}
+  @media (min-width:700px){ .ob{align-items:center} .ob-card{border-radius:28px} }
+  .escolha{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:14px;width:100%;
+    border:2px solid var(--line);border-radius:18px;padding:16px;margin-top:12px;transition:border .15s,background .15s}
+  .escolha:hover,.escolha:focus{border-color:var(--brand-2);background:var(--brand-soft)}
+  .escolha .ic{width:46px;height:46px;border-radius:14px;background:var(--brand-soft);display:grid;place-items:center;font-size:24px;flex:none}
+  .escolha b{display:block;font-size:1rem}
+  .escolha small{color:var(--muted);font-size:.85rem}
+
+  /* Tour guiado (destaque do campo) */
+  .tour{position:fixed;inset:0;z-index:60;display:none}
+  .tour.on{display:block}
+  .tour-bloqueio{position:absolute;inset:0}
+  .spot{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(35,28,24,.62);outline:3px solid #ffd54f;outline-offset:2px;
+    transition:all .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+  .dica{position:fixed;left:12px;right:12px;max-width:496px;margin:0 auto;background:#fff;border-radius:22px;padding:18px 18px 14px;
+    box-shadow:0 14px 40px rgba(0,0,0,.25);transition:top .3s,bottom .3s;animation:entra .25s ease}
+  .dica .ob-passo{margin-bottom:2px}
+  .dica h3{margin:2px 0 6px;font-size:1.15rem}
+  .dica p{margin:0 0 6px;color:#5b5048;font-size:.92rem;line-height:1.4}
+  .dica .ex{background:#fff8e1;border-radius:10px;padding:8px 10px;font-size:.85rem;color:#6b5a2a;margin:8px 0 4px}
+  .dica .ob-rodape{margin-top:10px}
+  .dica .btn{padding:11px 16px;font-size:.9rem}
+  @media (min-width:700px){ body{padding-top:20px} .hero{border-radius:28px} }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <header class="hero">
+    <div class="top">
+      <div class="logo">🍅</div>
+      <div class="titulo">
+        <small>Receita</small>
+        <input id="nome" type="text" placeholder="Nome do molho" aria-label="Nome/sabor do molho">
+      </div>
+    </div>
+    <div class="big"><small>Preço sugerido por bloco</small><b id="h_preco">R$ 0,00</b></div>
+    <div class="chips">
+      <div class="chip"><small>Custo/bloco</small><b id="h_custo"></b></div>
+      <div class="chip"><small>Lucro/bloco</small><b id="h_lucro"></b></div>
+      <div class="chip"><small>Blocos</small><b id="h_blocos"></b></div>
+      <div class="chip"><small>Lucro do lote</small><b id="h_lote"></b></div>
+    </div>
+  </header>
+
+  <!-- RECEITA -->
+  <section class="tela ativa" id="t-receita">
+    <h2>Receita</h2>
+    <p class="sub">Quanto rende e o que vai dentro.</p>
+    <div class="card">
+      <div class="campo"><div class="ic">⚖️</div><label for="rendimento">Rendimento total<small>da receita pronta</small></label><div class="entrada"><input type="number" inputmode="decimal" step="any" id="rendimento"><span>g</span></div></div>
+      <div class="campo"><div class="ic">🧊</div><label for="pesoBloco">Peso de cada bloco</label><div class="entrada"><input type="number" inputmode="decimal" step="any" id="pesoBloco"><span>g</span></div></div>
+      <div class="campo"><div class="ic">📦</div><div class="rot">Blocos produzidos</div><span class="valor forte" id="r_blocos"></span></div>
+    </div>
+
+    <h2 style="margin-top:22px">Ingredientes</h2>
+    <p class="sub">Toque num ingrediente para editar.</p>
+    <div id="listaIng"></div>
+    <button class="btn cinza" id="addIng">＋ Adicionar ingrediente</button>
+    <div class="total"><span>Total dos ingredientes</span><b id="r_ing"></b></div>
+  </section>
+
+  <!-- CUSTOS -->
+  <section class="tela" id="t-custos">
+    <h2>Custos do lote</h2>
+    <p class="sub">Tudo o que se gasta para produzir esta receita.</p>
+    <div class="card">
+      <div class="campo"><div class="ic">🥕</div><div class="rot">Ingredientes<small>vem da aba Receita</small></div><span class="valor" id="r_ing2"></span></div>
+      <div class="campo"><div class="ic">🏷️</div><label for="embalagem">Embalagens e etiquetas</label><div class="entrada"><span>R$</span><input type="number" inputmode="decimal" step="any" id="embalagem"></div></div>
+      <div class="campo"><div class="ic">🔥</div><label for="energia">Energia, água e gás</label><div class="entrada"><span>R$</span><input type="number" inputmode="decimal" step="any" id="energia"></div></div>
+      <div class="campo"><div class="ic">👩‍🍳</div><label for="maoObra">Mão de obra</label><div class="entrada"><span>R$</span><input type="number" inputmode="decimal" step="any" id="maoObra"></div></div>
+      <div class="campo"><div class="ic">➕</div><label for="outros">Outros custos</label><div class="entrada"><span>R$</span><input type="number" inputmode="decimal" step="any" id="outros"></div></div>
+    </div>
+    <div class="total"><span>Custo total do lote</span><b id="r_lote"></b></div>
+    <div class="card">
+      <div class="campo"><div class="ic">🧊</div><div class="rot">Custo por bloco</div><span class="valor forte" id="r_custoBloco"></span></div>
+      <div class="campo"><div class="ic">💯</div><div class="rot">Custo por 100 g</div><span class="valor" id="r_custo100"></span></div>
+    </div>
+  </section>
+
+  <!-- PREÇO -->
+  <section class="tela" id="t-preco">
+    <h2>Preço de venda</h2>
+    <p class="sub">Defina a margem e veja quanto cobrar.</p>
+    <div class="card">
+      <div class="campo"><div class="ic">🎯</div><label for="margem">Margem de lucro desejada</label><div class="entrada"><input type="number" inputmode="decimal" step="any" min="0" max="95" id="margem"><span>%</span></div></div>
+      <div class="campo"><div class="ic">🧾</div><label for="taxas">Taxas e impostos<small>sobre a venda</small></label><div class="entrada"><input type="number" inputmode="decimal" step="any" min="0" max="95" id="taxas"><span>%</span></div></div>
+    </div>
+
+    <div class="card">
+      <h3>Para onde vai o preço do bloco</h3>
+      <div class="barra"><i id="b_custo" style="background:#b9aca1"></i><i id="b_taxa" style="background:#e3a43b"></i><i id="b_lucro" style="background:var(--ok)"></i></div>
+      <div class="legenda"><span style="--c:#b9aca1">Custo</span><span style="--c:#e3a43b">Taxas</span><span style="--c:var(--ok)">Lucro</span></div>
+    </div>
+
+    <div class="card">
+      <div class="campo"><div class="ic">💰</div><div class="rot">Preço sugerido por bloco</div><span class="valor forte" id="r_preco"></span></div>
+      <div class="campo"><div class="ic">📈</div><div class="rot">Faturamento do lote<small>se vender tudo</small></div><span class="valor" id="r_fat"></span></div>
+      <div class="campo"><div class="ic">🪙</div><div class="rot">Lucro por bloco</div><span class="valor" id="r_lucroBloco"></span></div>
+      <div class="campo"><div class="ic">🏦</div><div class="rot">Lucro do lote</div><span class="valor" id="r_lucroLote"></span></div>
+      <div class="campo"><div class="ic">📊</div><div class="rot">Margem depois das taxas</div><span class="valor" id="r_margemReal"></span></div>
+    </div>
+    <div class="nota">💡 A margem é calculada sobre o preço de venda, não como acréscimo sobre o custo.</div>
+
+    <h2 style="margin-top:22px">Testar outro preço</h2>
+    <p class="sub">Opcional: veja o lucro com o preço que você quer cobrar.</p>
+    <div class="card">
+      <div class="campo"><div class="ic">✍️</div><label for="precoManual">Meu preço por bloco</label><div class="entrada"><span>R$</span><input type="number" inputmode="decimal" step="any" id="precoManual"></div></div>
+      <div class="campo"><div class="ic">🪙</div><div class="rot">Lucro por bloco</div><span class="valor" id="r_mLucroBloco"></span></div>
+      <div class="campo"><div class="ic">🏦</div><div class="rot">Lucro do lote</div><span class="valor" id="r_mLucroLote"></span></div>
+      <div class="campo"><div class="ic">📊</div><div class="rot">Margem</div><span class="valor" id="r_mMargem"></span></div>
+    </div>
+  </section>
+
+  <!-- AJUDA -->
+  <section class="tela" id="t-ajuda">
+    <h2>Como usar</h2>
+    <p class="sub">Siga as abas da barra de baixo, da esquerda para a direita.</p>
+    <div class="card">
+      <div class="passo"><div class="n">1</div><p><b>Ingredientes</b>Na aba Receita, informe preço pago, quantidade comprada e quantidade usada.</p></div>
+      <div class="passo"><div class="n">2</div><p><b>Rendimento</b>Informe o peso total da receita e o peso de cada bloco.</p></div>
+      <div class="passo"><div class="n">3</div><p><b>Custos</b>Inclua embalagem, energia, mão de obra e outros custos do lote.</p></div>
+      <div class="passo"><div class="n">4</div><p><b>Margem e taxas</b>O preço sugerido trata essas porcentagens como parte do preço final.</p></div>
+      <div class="passo"><div class="n">5</div><p><b>Compare</b>Use "Testar outro preço" para ver o lucro com o seu preço.</p></div>
+    </div>
+    <div class="nota">⚠️ Se o peso total não dividir exato pelo peso do bloco, o número de blocos fica quebrado. Use embalagem própria para alimentos e confira armazenamento e validade.</div>
+    <button class="btn prim" id="verTour" style="margin-bottom:12px">▶ Ver o passo a passo de novo</button>
+    <p class="sub">Os dados ficam salvos só neste aparelho.</p>
+    <button class="btn cinza" id="resetar">↺ Voltar ao exemplo da planilha</button>
+  </section>
+</div>
+
+<nav><div class="in">
+  <button data-t="t-receita" class="ativa"><span class="i">🥣</span>Receita</button>
+  <button data-t="t-custos"><span class="i">🧮</span>Custos</button>
+  <button data-t="t-preco"><span class="i">🏷️</span>Preço</button>
+  <button data-t="t-ajuda"><span class="i">❔</span>Ajuda</button>
+</div></nav>
+<div class="toast" id="toast"></div>
+
+<div class="ob" id="ob" role="dialog" aria-modal="true" aria-label="Como usar a calculadora">
+  <div class="ob-card">
+    <div class="ob-arte">🍅</div>
+    <h3>Bem-vindo à Calculadora de Molhos</h3>
+    <p>Descubra quanto custa cada bloco de molho congelado e por quanto vender. Como você prefere começar?</p>
+    <button class="escolha" id="obAjuda"><span class="ic">🧭</span><span><b>Quero o passo a passo</b><small>Mostro cada campo e o que colocar nele</small></span></button>
+    <button class="escolha" id="obSei"><span class="ic">⚡</span><span><b>Já sei usar</b><small>Ir direto para a calculadora</small></span></button>
+  </div>
+</div>
+
+<div class="tour" id="tour" role="dialog" aria-modal="true" aria-label="Passo a passo">
+  <div class="tour-bloqueio"></div>
+  <div class="spot" id="spot"></div>
+  <div class="dica" id="dica">
+    <button class="ob-pular" id="tPular">Sair</button>
+    <div id="tConteudo"></div>
+    <div class="ob-rodape">
+      <div class="ob-pontos" id="tPontos"></div>
+      <button class="btn ob-voltar" id="tVoltar">Voltar</button>
+      <button class="btn prim" id="tAvancar" style="width:auto">Próximo</button>
+    </div>
+  </div>
+</div>
+
+<script src="calculo.js"></script>
+<script>
+const CHAVE = 'calculadora-molhos-v1';
+const CAMPOS = ['nome','rendimento','pesoBloco','embalagem','energia','maoObra','outros','margem','taxas','precoManual'];
+let dados = carregar();
+let aberto = -1;
+
+function carregar(){
+  try{ const d = JSON.parse(localStorage.getItem(CHAVE)); if(d && d.ingredientes) return d; }catch(e){}
+  return JSON.parse(JSON.stringify(EXEMPLO));
+}
+function salvar(){ localStorage.setItem(CHAVE, JSON.stringify(dados)); }
+
+const brl = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const brl4 = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:4,maximumFractionDigits:4});
+const pct = v => v.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
+const num = v => v.toLocaleString('pt-BR',{maximumFractionDigits:2});
+const lerNum = el => el.value === '' ? '' : Number(el.value);
+function put(id, txt, v){ const el = document.getElementById(id); el.textContent = txt; el.classList.toggle('neg', v < 0); }
+function toast(t){ const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(()=>el.classList.remove('on'), 1800); }
+
+function desenharIngredientes(){
+  const lista = document.getElementById('listaIng');
+  lista.innerHTML = '';
+  dados.ingredientes.forEach((ing, i) => {
+    const div = document.createElement('div');
+    div.className = 'ing' + (i === aberto ? ' aberto' : '');
+    div.innerHTML = `
+      <div class="ing-head">
+        <div class="bolinha"></div>
+        <div class="info"><b data-r="titulo"></b><small data-r="resumo"></small></div>
+        <span class="custo" data-r="usado"></span><span class="seta">›</span>
+      </div>
+      <div class="ing-body">
+        <div class="grade">
+          <label class="full">Ingrediente<div class="entrada"><input type="text" data-k="nome" placeholder="Ex.: Tomate"></div></label>
+          <label>Preço pago<div class="entrada"><span>R$&nbsp;</span><input type="number" inputmode="decimal" step="any" data-k="preco"></div></label>
+          <label>Qtd. comprada<div class="entrada"><input type="number" inputmode="decimal" step="any" data-k="qtdComprada"><span>g/ml</span></div></label>
+          <label class="full">Qtd. usada na receita<div class="entrada"><input type="number" inputmode="decimal" step="any" data-k="qtdUsada"><span>g/ml</span></div></label>
+        </div>
+        <div class="ing-foot"><span>Custo por g/ml: <b data-r="unit"></b></span><button class="btn leve" data-a="del">Remover</button></div>
+      </div>`;
+    div.querySelector('.ing-head').addEventListener('click', () => {
+      aberto = aberto === i ? -1 : i;
+      document.querySelectorAll('.ing').forEach((e, j) => e.classList.toggle('aberto', j === aberto));
+    });
+    div.querySelectorAll('input').forEach(inp => {
+      const k = inp.dataset.k;
+      inp.value = ing[k] ?? '';
+      inp.addEventListener('input', () => { ing[k] = inp.type === 'number' ? lerNum(inp) : inp.value; atualizar(); });
+    });
+    div.querySelector('[data-a=del]').addEventListener('click', () => {
+      const nome = ing.nome || 'Ingrediente';
+      dados.ingredientes.splice(i, 1); aberto = -1;
+      desenharIngredientes(); atualizar(); toast(nome + ' removido');
+    });
+    lista.appendChild(div);
+  });
+}
+
+function atualizar(){
+  const r = calcular(dados);
+  document.querySelectorAll('#listaIng .ing').forEach((div, i) => {
+    const ing = dados.ingredientes[i], ri = r.ingredientes[i];
+    const nome = ing.nome || 'Novo ingrediente';
+    div.querySelector('.bolinha').textContent = nome.trim().charAt(0).toUpperCase() || '?';
+    div.querySelector('[data-r=titulo]').textContent = nome;
+    div.querySelector('[data-r=resumo]').textContent = ing.qtdUsada ? num(Number(ing.qtdUsada)) + ' g/ml na receita' : 'toque para preencher';
+    div.querySelector('[data-r=usado]').textContent = brl(ri.custoUsado);
+    div.querySelector('[data-r=unit]').textContent = brl4(ri.custoUnit);
+  });
+  put('r_blocos', num(r.blocos));
+  put('r_ing', brl(r.totalIngredientes)); put('r_ing2', brl(r.totalIngredientes));
+  put('r_lote', brl(r.custoLote)); put('r_custoBloco', brl(r.custoBloco)); put('r_custo100', brl(r.custo100g));
+  put('r_preco', brl(r.precoSugerido), r.precoSugerido); put('r_fat', brl(r.faturamento), r.faturamento);
+  put('r_lucroBloco', brl(r.lucroBloco), r.lucroBloco); put('r_lucroLote', brl(r.lucroLote), r.lucroLote);
+  put('r_margemReal', pct(r.margemReal), r.margemReal);
+  put('r_mLucroBloco', brl(r.manualLucroBloco), r.manualLucroBloco); put('r_mLucroLote', brl(r.manualLucroLote), r.manualLucroLote);
+  put('r_mMargem', pct(r.manualMargem), r.manualMargem);
+
+  put('h_preco', brl(r.precoSugerido), r.precoSugerido);
+  put('h_custo', brl(r.custoBloco)); put('h_lucro', brl(r.lucroBloco), r.lucroBloco);
+  put('h_blocos', num(r.blocos)); put('h_lote', brl(r.lucroLote), r.lucroLote);
+
+  // barra: composição do preço sugerido
+  const p = r.precoSugerido > 0 ? r.precoSugerido : 0;
+  const parte = v => p ? Math.max(0, Math.min(100, v / p * 100)) + '%' : '0%';
+  document.getElementById('b_custo').style.width = parte(r.custoBloco);
+  document.getElementById('b_taxa').style.width = parte(p * (Number(dados.taxas) || 0) / 100);
+  document.getElementById('b_lucro').style.width = parte(r.lucroBloco);
+  salvar();
+}
+
+CAMPOS.forEach(c => {
+  const el = document.getElementById(c);
+  el.value = dados[c] ?? '';
+  el.addEventListener('input', () => { dados[c] = el.type === 'number' ? lerNum(el) : el.value; atualizar(); });
+});
+document.querySelectorAll('input[type=number]').forEach(el => el.addEventListener('focus', () => el.select()));
+
+document.getElementById('addIng').addEventListener('click', () => {
+  dados.ingredientes.push({nome:'', preco:'', qtdComprada:'', qtdUsada:''});
+  aberto = dados.ingredientes.length - 1;
+  desenharIngredientes(); atualizar();
+  const novo = document.querySelectorAll('.ing')[aberto];
+  novo.scrollIntoView({behavior:'smooth', block:'center'});
+  novo.querySelector('input').focus();
+});
+document.getElementById('resetar').addEventListener('click', () => {
+  if(!confirm('Apagar o que você digitou e voltar aos números de exemplo da planilha?')) return;
+  dados = JSON.parse(JSON.stringify(EXEMPLO)); aberto = -1;
+  CAMPOS.forEach(c => document.getElementById(c).value = dados[c] ?? '');
+  desenharIngredientes(); atualizar(); toast('Exemplo restaurado');
+});
+
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('ativa', x === b));
+  document.querySelectorAll('.tela').forEach(t => t.classList.toggle('ativa', t.id === b.dataset.t));
+  window.scrollTo({top:0, behavior:'smooth'});
+}));
+addEventListener('scroll', () => document.getElementById('app').classList.toggle('rolou', scrollY > 60), {passive:true});
+
+desenharIngredientes(); atualizar();
+
+// ---------- Onboarding ----------
+const TOUR_VISTO = 'calculadora-molhos-tour-visto';
+const $ = id => document.getElementById(id);
+const campoDe = sel => { const el = document.querySelector(sel); return el && (el.closest('.campo') || el); };
+const cardDe = sel => { const el = document.querySelector(sel); return el && (el.closest('.card') || el); };
+
+const PASSOS = [
+  { aba:'t-receita', alvo:() => campoDe('#rendimento'), titulo:'Rendimento total',
+    texto:'Pese a receita <b>pronta</b>, depois de cozida, e digite o total em gramas.',
+    ex:'Ex.: a panela rendeu 1 kg de molho → digite <b>1000</b>.' },
+  { aba:'t-receita', alvo:() => campoDe('#pesoBloco'), titulo:'Peso de cada bloco',
+    texto:'Quantos gramas vão em cada pote ou bloco congelado. Logo abaixo, o app mostra quantos blocos a receita rende.',
+    ex:'Ex.: blocos de <b>100</b> g → 1000 ÷ 100 = 10 blocos.' },
+  { aba:'t-receita', antes:() => abrirIngrediente(0), alvo:() => document.querySelector('.ing'), titulo:'Cada ingrediente',
+    texto:'Toque no ingrediente para abrir. Preencha:<br>• <b>Preço pago</b>: o valor do pacote;<br>• <b>Qtd. comprada</b>: o tamanho do pacote, em g ou ml;<br>• <b>Qtd. usada</b>: quanto foi na receita.',
+    ex:'Ex.: tomate a R$ 8 o quilo, usei meio quilo → 8 · 1000 · 500. Custo na receita: R$ 4,00.' },
+  { aba:'t-receita', antes:() => abrirIngrediente(-1), alvo:() => $('addIng'), titulo:'Adicionar ou remover',
+    texto:'Use este botão para incluir um ingrediente. Para tirar um, abra o ingrediente e toque em <b>Remover</b>. O total aparece logo abaixo.' },
+  { aba:'t-custos', alvo:() => cardDe('#embalagem'), titulo:'Outros custos do lote',
+    texto:'Digite o valor <b>total gasto no lote inteiro</b>, não por bloco:<br>• potes, sacos e etiquetas;<br>• gás, luz e água usados;<br>• seu tempo (mão de obra);<br>• qualquer outro gasto.',
+    ex:'Ex.: 10 potes a R$ 0,80 → embalagens <b>8</b>.' },
+  { aba:'t-custos', alvo:() => cardDe('#r_custoBloco'), titulo:'Quanto custa cada bloco',
+    texto:'Aqui o app já fez a conta: custo total dividido pelo número de blocos. Não precisa digitar nada.' },
+  { aba:'t-preco', alvo:() => cardDe('#margem'), titulo:'Margem e taxas',
+    texto:'<b>Margem</b>: quanto do preço de venda você quer que seja lucro.<br><b>Taxas</b>: o que sai em cada venda (maquininha, app de entrega, imposto).',
+    ex:'Ex.: margem <b>40</b> e taxas <b>5</b> → 45% do preço é lucro + taxas.' },
+  { aba:'t-preco', alvo:() => cardDe('#r_preco'), titulo:'Preço sugerido',
+    texto:'Este é o preço por bloco para alcançar a margem escolhida. Abaixo, o faturamento e o lucro se vender o lote todo.' },
+  { aba:'t-preco', alvo:() => cardDe('#precoManual'), titulo:'Testar outro preço',
+    texto:'Já tem um preço em mente? Digite aqui e veja o lucro e a margem reais. Se ficar vermelho, você está no prejuízo.' },
+  { aba:'t-receita', alvo:() => document.querySelector('.hero'), titulo:'Resumo sempre à vista',
+    texto:'O topo mostra o preço sugerido, o custo e o lucro, em qualquer aba. Toque no nome para dar nome ao molho.' },
+  { aba:'t-receita', alvo:() => document.querySelector('nav'), titulo:'Abas',
+    texto:'Preencha da esquerda para a direita: <b>Receita → Custos → Preço</b>. Na aba <b>Ajuda</b>, dá para ver este passo a passo de novo.' },
+];
+let passo = 0;
+
+function abrirIngrediente(i){
+  aberto = i;
+  document.querySelectorAll('.ing').forEach((e, j) => e.classList.toggle('aberto', j === aberto));
+}
+function irParaAba(id){
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('ativa', x.dataset.t === id));
+  document.querySelectorAll('.tela').forEach(t => t.classList.toggle('ativa', t.id === id));
+}
+
+function posicionar(){
+  const p = PASSOS[passo], el = p.alvo();
+  if(!el) return;
+  const r = el.getBoundingClientRect(), m = 6;
+  const spot = $('spot');
+  spot.style.left = (r.left - m) + 'px'; spot.style.top = (r.top - m) + 'px';
+  spot.style.width = (r.width + m*2) + 'px'; spot.style.height = (r.height + m*2) + 'px';
+  const dica = $('dica');
+  // dica do lado oposto ao campo destacado
+  if(r.top + r.height/2 > innerHeight/2){ dica.style.top = '12px'; dica.style.bottom = 'auto'; }
+  else { dica.style.bottom = 'calc(12px + env(safe-area-inset-bottom))'; dica.style.top = 'auto'; }
+}
+
+function mostrarPasso(){
+  const p = PASSOS[passo];
+  irParaAba(p.aba);
+  if(p.antes) p.antes(); else abrirIngrediente(-1);
+  $('tConteudo').innerHTML = `
+    <div class="ob-passo">Passo ${passo + 1} de ${PASSOS.length}</div>
+    <h3>${p.titulo}</h3><p>${p.texto}</p>${p.ex ? `<div class="ex">💡 ${p.ex}</div>` : ''}`;
+  $('tPontos').innerHTML = PASSOS.map((_, i) => `<i class="${i === passo ? 'on' : ''}"></i>`).join('');
+  $('tVoltar').style.visibility = passo === 0 ? 'hidden' : 'visible';
+  $('tAvancar').textContent = passo === PASSOS.length - 1 ? 'Começar' : 'Próximo';
+  const el = p.alvo();
+  const fixo = el && (el.matches('.hero') || el.matches('nav'));
+  if(fixo) window.scrollTo({top:0});
+  else if(el){
+    // rola para o campo ficar visível abaixo do topo fixo
+    const alturaTopo = document.querySelector('.hero').getBoundingClientRect().height;
+    const y = el.getBoundingClientRect().top + scrollY - alturaTopo - 20;
+    window.scrollTo({top: Math.max(0, y)});
+  }
+  requestAnimationFrame(() => requestAnimationFrame(posicionar));
+  setTimeout(posicionar, 300);
+}
+
+function abrirEscolha(){ $('ob').classList.add('on'); $('obAjuda').focus(); }
+function iniciarTour(){ $('ob').classList.remove('on'); passo = 0; $('tour').classList.add('on'); mostrarPasso(); }
+function fecharTudo(){
+  $('ob').classList.remove('on'); $('tour').classList.remove('on');
+  localStorage.setItem(TOUR_VISTO, '1');
+  abrirIngrediente(-1); irParaAba('t-receita'); window.scrollTo({top:0});
+}
+
+$('obAjuda').addEventListener('click', iniciarTour);
+$('obSei').addEventListener('click', () => { fecharTudo(); toast('Bom trabalho! A Ajuda fica na última aba.'); });
+$('tAvancar').addEventListener('click', () => { if(passo < PASSOS.length - 1){ passo++; mostrarPasso(); } else { fecharTudo(); toast('Pronto! Agora é com você.'); } });
+$('tVoltar').addEventListener('click', () => { if(passo > 0){ passo--; mostrarPasso(); } });
+$('tPular').addEventListener('click', fecharTudo);
+$('verTour').addEventListener('click', iniciarTour);
+addEventListener('resize', () => { if($('tour').classList.contains('on')) posicionar(); });
+addEventListener('keydown', e => {
+  if(!$('tour').classList.contains('on')) return;
+  if(e.key === 'Escape') fecharTudo();
+  if(e.key === 'ArrowRight') $('tAvancar').click();
+  if(e.key === 'ArrowLeft') $('tVoltar').click();
+});
+let toqueX = null;
+$('tour').addEventListener('touchstart', e => toqueX = e.touches[0].clientX, {passive:true});
+$('tour').addEventListener('touchend', e => {
+  if(toqueX === null) return;
+  const dx = e.changedTouches[0].clientX - toqueX; toqueX = null;
+  if(dx < -50) $('tAvancar').click();
+  if(dx > 50) $('tVoltar').click();
+});
+if(!localStorage.getItem(TOUR_VISTO)) abrirEscolha();
+</script>
+</body>
+</html>
