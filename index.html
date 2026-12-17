@@ -109,7 +109,7 @@
   nav button.ativa{color:var(--brand)}
   nav button.ativa .i{background:var(--brand-soft)}
 
-  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:10px 16px;border-radius:12px;font-size:.85rem;opacity:0;transition:.25s;pointer-events:none;z-index:20}
+  .toast{white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:10px 16px;border-radius:12px;font-size:.85rem;opacity:0;transition:.25s;pointer-events:none;z-index:20}
   .toast.on{opacity:1;transform:translateX(-50%)}
   /* Onboarding */
   .ob{position:fixed;inset:0;z-index:50;background:rgba(35,28,24,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
