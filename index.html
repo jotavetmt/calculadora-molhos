@@ -159,6 +159,8 @@
   .dica .ob-pontos i{width:6px;height:6px}
   .dica .ob-pontos i.on{width:18px}
   .dica .ob-rodape .btn{flex:1;padding:12px 10px}
+  .app.em-tour .hero{position:relative}
+  @media (max-height:760px),(max-width:400px){ .dica{padding:14px 16px 12px} .dica h3{font-size:1.05rem} .dica p{font-size:.86rem;line-height:1.35} .dica .ex{font-size:.8rem;padding:6px 9px} }
   .dica .btn{padding:11px 16px;font-size:.9rem}
   @media (min-width:700px){ body{padding-top:20px} .hero{border-radius:28px} }
 </style>
@@ -502,10 +504,7 @@ function mostrarPasso(){
   if(fixo) window.scrollTo({top:0});
   else if(el){
     // rola para o campo ficar entre o topo fixo (compacto) e a dica embaixo
-    const app = $('app'), tinha = app.classList.contains('rolou');
-    app.classList.add('rolou');
-    const alturaTopo = document.querySelector('.hero').getBoundingClientRect().height;
-    if(!tinha) app.classList.remove('rolou');
+    const alturaTopo = 0; // durante o tour o topo não fica fixo
     const alturaDica = $('dica').getBoundingClientRect().height;
     const r = el.getBoundingClientRect();
     const livre = innerHeight - alturaTopo - alturaDica - 36;
@@ -518,9 +517,9 @@ function mostrarPasso(){
 }
 
 function abrirEscolha(){ $('ob').classList.add('on'); $('obAjuda').focus(); }
-function iniciarTour(){ $('ob').classList.remove('on'); passo = 0; $('tour').classList.add('on'); mostrarPasso(); }
+function iniciarTour(){ $('app').classList.add('em-tour'); $('ob').classList.remove('on'); passo = 0; $('tour').classList.add('on'); mostrarPasso(); }
 function fecharTudo(){
-  $('ob').classList.remove('on'); $('tour').classList.remove('on');
+  $('ob').classList.remove('on'); $('tour').classList.remove('on'); $('app').classList.remove('em-tour');
   localStorage.setItem(TOUR_VISTO, '1');
   abrirIngrediente(-1); irParaAba('t-receita'); window.scrollTo({top:0});
 }
